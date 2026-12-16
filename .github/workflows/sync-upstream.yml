@@ -42,17 +42,22 @@ jobs:
           # - mail-worker/wrangler.toml holds the live D1/KV bindings.
           # - .github/workflows/* must stay unchanged in the pushed merge,
           #   because the default GITHUB_TOKEN is not allowed to push
-          #   workflow-file changes (that restriction is what broke the
-          #   previous sync action from 2026-11-19 on).
+          #   workflow-file changes.
           git restore --source=HEAD --staged --worktree mail-worker/wrangler.toml .github/workflows/ || true
           git add mail-worker/wrangler.toml .github/workflows/
 
-          # Anything else still conflicted is a real conflict: stop loudly.
-          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
-            echo "Unresolved merge conflicts in:"
-            git diff --name-only --diff-filter=U
-            exit 1
-          fi
+          # For any other conflicted files (e.g. upstream README renames),
+          # accept upstream/main's version.
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            echo "Auto-resolving conflict in $f using upstream/main..."
+            if git cat-file -e "upstream/main:$f" 2>/dev/null; then
+              git checkout --theirs -- "$f"
+              git add -- "$f"
+            else
+              git rm -- "$f"
+            fi
+          done < <(git diff --name-only --diff-filter=U)
 
           git commit -m "Merge upstream maillab/cloud-mail main (auto-resolve: keep fork wrangler.toml bindings and workflow files)"
           git push origin main
