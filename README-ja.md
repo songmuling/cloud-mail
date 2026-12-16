@@ -133,7 +133,3 @@ cloud-mail
 ## ライセンス
 
 このプロジェクトは [MIT](LICENSE) ライセンスの下で公開されています。
-
-## コミュニティ
-
-[Telegram](https://t.me/cloud_mail_tg)
